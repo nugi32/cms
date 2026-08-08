@@ -100,6 +100,10 @@ export async function listAdmins(): Promise<AdminUser[]> {
   }));
 }
 
-export async function deleteAdmin(id: string) {
+export async function deleteAdmin(id: string): Promise<{ success: boolean; error?: string }> {
+  if (!ObjectId.isValid(id)) {
+    return { success: false, error: "Invalid user id." };
+  }
   await (await admins()).deleteOne({ _id: new ObjectId(id) });
+  return { success: true };
 }

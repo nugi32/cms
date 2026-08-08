@@ -93,7 +93,10 @@ export async function removeAdminAction(id: string) {
   if (total <= 1) {
     return { error: "Can't remove the last remaining user." };
   }
-  await deleteAdmin(id);
+  const result = await deleteAdmin(id);
+  if (!result.success) {
+    return { error: result.error ?? "Unable to remove user." };
+  }
   revalidatePath("/admin/users");
   return { success: true };
 }
@@ -122,6 +125,9 @@ export async function updateItemAction(
 }
 
 export async function deleteItemAction(collection: string, id: string) {
-  await deleteItem(collection, id);
-  revalidatePath(`/admin/${collection}`);
+  const result = await deleteItem(collection, id);
+  if (result.success) {
+    revalidatePath(`/admin/${collection}`);
+  }
+  return result;
 }

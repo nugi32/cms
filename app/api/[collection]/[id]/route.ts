@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getItem, getSchema } from "@/lib/cms-service";
+import { getItem, getSchema, isPublicItem } from "@/lib/cms-service";
 import { isOriginAllowed } from "@/lib/cors";
 
-function applyCorsHeaders(req: NextRequest, response: NextResponse) {
+async function applyCorsHeaders(req: NextRequest, response: NextResponse) {
   const origin = req.headers.get("origin");
-  if (!origin || !isOriginAllowed(origin)) {
+  if (!origin || !(await isOriginAllowed(origin))) {
     return response;
   }
 
@@ -20,6 +20,8 @@ function applyCorsHeaders(req: NextRequest, response: NextResponse) {
  * Public read-only API: GET /api/<collection>/<id>
  *
  * GET-only by design — see app/api/[collection]/route.ts for why.
+ * Same publish gate as the list route: a draft item's id returns 404 here,
+ * not the draft content.
  */
 export async function GET(
   req: NextRequest,
@@ -27,14 +29,17 @@ export async function GET(
 ) {
   const { collection, id } = await params;
   try {
-    getSchema(collection);
+    const schema = getSchema(collection);
     const item = await getItem(collection, id);
-    if (!item) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!item || !isPublicItem(schema, item)) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
 
     const response = NextResponse.json({ data: item });
     return applyCorsHeaders(req, response);
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 404 });
+    console.error(`GET /api/${collection}/${id} failed:`, e);
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 }
 

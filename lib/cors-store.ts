@@ -1,40 +1,36 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
+import { getDb } from "./mongodb";
 
-const storagePath = path.join(process.cwd(), ".cors-whitelist.json");
+/**
+ * CORS whitelist, persisted in MongoDB (not the filesystem).
+ *
+ * This used to be written to a JSON file on disk, which does not work on
+ * serverless hosts (e.g. Vercel): the filesystem there is read-only outside
+ * /tmp, and /tmp itself isn't shared across instances or deploys, so writes
+ * would either throw or silently disappear. A single document in Mongo is
+ * shared and durable across every instance.
+ */
+const SETTINGS_ID = "cors-whitelist";
 
-function ensureStore() {
-  const dir = path.dirname(storagePath);
-  mkdirSync(dir, { recursive: true });
-  if (!existsSync(storagePath)) {
-    writeFileSync(storagePath, "[]", "utf8");
-  }
+interface CorsSettingsDoc {
+  _id: string;
+  origins: string[];
 }
 
-function readStore(): string[] {
-  ensureStore();
-  try {
-    const contents = readFileSync(storagePath, "utf8");
-    const parsed = JSON.parse(contents);
-    if (Array.isArray(parsed)) {
-      return parsed.filter((entry): entry is string => typeof entry === "string" && !!entry.trim());
-    }
-  } catch {
-    // fall back to empty store
-  }
-  return [];
+async function settings() {
+  const db = await getDb();
+  return db.collection<CorsSettingsDoc>("settings");
 }
 
-function writeStore(origins: string[]) {
-  ensureStore();
-  writeFileSync(storagePath, JSON.stringify(origins, null, 2), "utf8");
+export async function getStoredOrigins(): Promise<string[]> {
+  const doc = await (await settings()).findOne({ _id: SETTINGS_ID });
+  return doc?.origins ?? [];
 }
 
-export function getStoredOrigins(): string[] {
-  return readStore();
-}
-
-export function setStoredOrigins(origins: string[]) {
-  writeStore(origins);
+export async function setStoredOrigins(origins: string[]): Promise<string[]> {
+  await (await settings()).updateOne(
+    { _id: SETTINGS_ID },
+    { $set: { origins } },
+    { upsert: true }
+  );
   return origins;
 }

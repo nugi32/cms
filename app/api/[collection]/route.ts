@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { listItems, getSchema } from "@/lib/cms-service";
+import { listItems, getSchema, hasPublishGate } from "@/lib/cms-service";
 import { isOriginAllowed } from "@/lib/cors";
 
-function applyCorsHeaders(req: NextRequest, response: NextResponse) {
+async function applyCorsHeaders(req: NextRequest, response: NextResponse) {
   const origin = req.headers.get("origin");
-  if (!origin || !isOriginAllowed(origin)) {
+  if (!origin || !(await isOriginAllowed(origin))) {
     return response;
   }
 
@@ -27,6 +27,11 @@ function applyCorsHeaders(req: NextRequest, response: NextResponse) {
  * which call lib/cms-service.ts directly. If you need write access from
  * an external client, add an authenticated route/action deliberately
  * rather than opening this one up.
+ *
+ * For collections with a draft/publish workflow (a "status" field), this
+ * route (and therefore the public site, which reads through it) only ever
+ * returns published items — any client-supplied ?status= is overridden so
+ * drafts can't be fetched by guessing the query param.
  */
 export async function GET(
   req: NextRequest,
@@ -34,18 +39,23 @@ export async function GET(
 ) {
   const { collection } = await params;
   try {
-    getSchema(collection); // throws if unknown collection
+    const schema = getSchema(collection); // throws if unknown collection
 
     const filters: Record<string, string> = {};
     req.nextUrl.searchParams.forEach((value, key) => {
       filters[key] = value;
     });
 
+    if (hasPublishGate(schema)) {
+      filters.status = "published";
+    }
+
     const items = await listItems(collection, filters);
     const response = NextResponse.json({ data: items });
     return applyCorsHeaders(req, response);
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 404 });
+    console.error(`GET /api/${collection} failed:`, e);
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 }
 

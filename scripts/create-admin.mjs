@@ -38,7 +38,13 @@ async function main() {
   );
 
   console.log(`Admin account ready for ${email}`);
-  console.log(`Don't forget to add it to ALLOWED_ADMIN_EMAILS in .env.local`);
+  /*
+  console.log(
+    `If you've set ALLOWED_ADMIN_EMAILS in .env.local, make sure this ` +
+      `address is included in it too — it's optional, but if it's set, ` +
+      `only listed emails can sign in.`
+  );
+  */
   await client.close();
 }
 

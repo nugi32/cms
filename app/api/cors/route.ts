@@ -1,94 +1,74 @@
 import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
 import {
   addAllowedOrigin,
   getAllowedOrigins,
-  isOriginAllowed,
   removeAllowedOrigin,
 } from "@/lib/cors";
 
-function withCorsHeaders(origin: string | null, response: NextResponse) {
-  if (!origin || !isOriginAllowed(origin)) {
-    return response;
+/**
+ * Admin-only configuration endpoint for the CORS whitelist.
+ *
+ * This is NOT part of the public data API (see app/api/[collection]) — it
+ * changes server security configuration, so every method requires an
+ * authenticated admin session. It intentionally does not set any
+ * Access-Control-Allow-* headers itself: it's only ever meant to be called
+ * same-origin, from the admin UI.
+ */
+async function requireAdmin() {
+  const session = await auth();
+  if (!session?.user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-
-  response.headers.set("Access-Control-Allow-Origin", origin);
-  response.headers.set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
-  response.headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
-  response.headers.set("Access-Control-Allow-Credentials", "true");
-  response.headers.set("Vary", "Origin");
-  return response;
+  return null;
 }
 
-function withCorsPreflightHeaders(origin: string | null, response: NextResponse) {
-  if (!origin || !isOriginAllowed(origin)) {
-    return response;
-  }
+export async function GET() {
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
 
-  response.headers.set("Access-Control-Allow-Origin", origin);
-  response.headers.set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
-  response.headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
-  response.headers.set("Access-Control-Allow-Credentials", "true");
-  response.headers.set("Vary", "Origin");
-  return response;
-}
-
-export async function GET(request: Request) {
-  const origin = request.headers.get("origin");
-  return withCorsHeaders(origin, NextResponse.json({ origins: getAllowedOrigins() }));
+  const origins = await getAllowedOrigins();
+  return NextResponse.json({ origins });
 }
 
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
+
   const body = await request.json().catch(() => ({}));
   const candidate = typeof body?.origin === "string" ? body.origin : "";
 
   try {
-    const origins = addAllowedOrigin(candidate);
-    return withCorsHeaders(
-      origin,
-      NextResponse.json({ origins, success: true })
-    );
+    const origins = await addAllowedOrigin(candidate);
+    return NextResponse.json({ origins, success: true });
   } catch (error) {
-    return withCorsHeaders(
-      origin,
-      NextResponse.json(
-        {
-          success: false,
-          error: error instanceof Error ? error.message : "Unable to save origin.",
-        },
-        { status: 400 }
-      )
+    return NextResponse.json(
+      {
+        success: false,
+        error: error instanceof Error ? error.message : "Unable to save origin.",
+      },
+      { status: 400 }
     );
   }
 }
 
 export async function DELETE(request: Request) {
-  const origin = request.headers.get("origin");
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
+
   const body = await request.json().catch(() => ({}));
   const candidate = typeof body?.origin === "string" ? body.origin : "";
 
   try {
-    const origins = removeAllowedOrigin(candidate);
-    return withCorsHeaders(
-      origin,
-      NextResponse.json({ origins, success: true })
-    );
+    const origins = await removeAllowedOrigin(candidate);
+    return NextResponse.json({ origins, success: true });
   } catch (error) {
-    return withCorsHeaders(
-      origin,
-      NextResponse.json(
-        {
-          success: false,
-          error: error instanceof Error ? error.message : "Unable to remove origin.",
-        },
-        { status: 400 }
-      )
+    return NextResponse.json(
+      {
+        success: false,
+        error: error instanceof Error ? error.message : "Unable to remove origin.",
+      },
+      { status: 400 }
     );
   }
-}
-
-export async function OPTIONS(request: Request) {
-  const origin = request.headers.get("origin");
-  const response = new NextResponse(null, { status: 204 });
-  return withCorsPreflightHeaders(origin, response);
 }

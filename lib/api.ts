@@ -12,7 +12,8 @@ export async function apiGetCollection(
   filters: Record<string, string> = {}
 ): Promise<any[]> {
   const qs = new URLSearchParams(filters).toString();
-  const res = await fetch(`${BASE_URL}/api/${collection}${qs ? `?${qs}` : ""}`, {
+  const path = `${BASE_URL}/api/${encodeURIComponent(collection)}${qs ? `?${qs}` : ""}`;
+  const res = await fetch(path, {
     next: { revalidate: 30 },
   });
   if (!res.ok) return [];
@@ -25,7 +26,8 @@ export async function apiGetItem(
   id: string
 ): Promise<any | null> {
   if (!id) return null;
-  const res = await fetch(`${BASE_URL}/api/${collection}/${id}`, {
+  const path = `${BASE_URL}/api/${encodeURIComponent(collection)}/${encodeURIComponent(id)}`;
+  const res = await fetch(path, {
     next: { revalidate: 30 },
   });
   if (!res.ok) return null;

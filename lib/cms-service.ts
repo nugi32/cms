@@ -60,6 +60,28 @@ export async function getItem(collection: string, id: string) {
   return serialize(doc);
 }
 
+const PUBLISHED_STATUS = "published";
+
+/**
+ * True if this schema has a draft/publish concept (a "status" select field
+ * whose options include "published"). Collections without one (e.g.
+ * "categories") are always public.
+ */
+export function hasPublishGate(schema: CollectionSchema): boolean {
+  return schema.fields.some(
+    (f) =>
+      f.name === "status" &&
+      f.type === "select" &&
+      f.options?.includes(PUBLISHED_STATUS)
+  );
+}
+
+/** Whether a given item should be visible through the public REST API / site. */
+export function isPublicItem(schema: CollectionSchema, item: Record<string, any>): boolean {
+  if (!hasPublishGate(schema)) return true;
+  return item.status === PUBLISHED_STATUS;
+}
+
 /** Validates + coerces raw form/JSON input against a collection's schema */
 export function validateAndCoerce(
   schema: CollectionSchema,
@@ -134,6 +156,10 @@ export async function updateItem(
   raw: Record<string, any>
 ) {
   const schema = getSchema(collection);
+  if (!ObjectId.isValid(id)) {
+    return { errors: { _id: "Invalid id." } };
+  }
+
   const { data, errors } = validateAndCoerce(schema, raw);
   if (Object.keys(errors).length) return { errors };
 
@@ -147,9 +173,12 @@ export async function updateItem(
 
 export async function deleteItem(collection: string, id: string) {
   const schema = getSchema(collection);
+  if (!ObjectId.isValid(id)) {
+    return { success: false as const, error: "Invalid id." };
+  }
   const db = await getDb();
   await db.collection(schema.name).deleteOne({ _id: new ObjectId(id) });
-  return { success: true };
+  return { success: true as const };
 }
 
 /** Picks the best field to use as an entry's title, for any collection */

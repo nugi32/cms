@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { listItems } from "@/lib/cms-service";
 import { isOriginAllowed } from "@/lib/cors";
 
-function applyCorsHeaders(req: NextRequest, response: NextResponse) {
+async function applyCorsHeaders(req: NextRequest, response: NextResponse) {
   const origin = req.headers.get("origin");
-  if (!origin || !isOriginAllowed(origin)) {
+  if (!origin || !(await isOriginAllowed(origin))) {
     return response;
   }
 
@@ -21,9 +21,12 @@ function applyCorsHeaders(req: NextRequest, response: NextResponse) {
  * This is the pattern to copy whenever you need something the generic
  * routes don't cover: create a folder/route.ts under app/api/ and query
  * lib/cms-service.ts however you need.
+ *
+ * Forces status: "published" alongside featured: true so a draft post
+ * can never show up here even if someone flips "featured" on by mistake.
  */
 export async function GET(request: NextRequest) {
-  const items = await listItems("posts", { featured: "true" });
+  const items = await listItems("posts", { featured: "true", status: "published" });
   const response = NextResponse.json({ data: items });
   return applyCorsHeaders(request, response);
 }
