@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { del, list, put } from "@vercel/blob";
 import { createItem, updateItem, deleteItem } from "@/lib/cms-service";
-import { signOut } from "@/lib/auth";
+import { auth, signOut } from "@/lib/auth";
 import {
   findAdminByEmail,
   createAdminWithPassword,
@@ -12,7 +12,31 @@ import {
   deleteAdmin,
 } from "@/lib/admins";
 
+/**
+ * Server Actions are their own POST endpoints, dispatched by an action ID
+ * that Next.js sends via the `Next-Action` header — that ID is visible in
+ * the client bundle/RSC payload, and the request doesn't have to hit the
+ * page route the action was defined on. That means `middleware.ts`'s
+ * `/admin/:path*` matcher (which only gates page navigation) and the
+ * dashboard layout's `if (!session) redirect(...)` (which only runs when
+ * the page itself renders) do NOT protect the action dispatch path.
+ *
+ * Every mutating action below must independently verify the caller has an
+ * admin session before touching the database or blob store — this is that
+ * check, mirroring the `requireAdmin()` guard already used in
+ * app/api/cors/route.ts.
+ */
+async function requireAdminSession() {
+  const session = await auth();
+  if (!session?.user) {
+    throw new Error("Unauthorized");
+  }
+  return session;
+}
+
 export async function uploadBlobAction(file: File) {
+  await requireAdminSession();
+
   if (!file || typeof file.size !== "number") {
     throw new Error("A file is required.");
   }
@@ -32,6 +56,8 @@ export async function uploadBlobAction(file: File) {
 }
 
 export async function listBlobsAction() {
+  await requireAdminSession();
+
   try {
     // NEW: Vercel Blob media manager
     const result = await list({ limit: 1000 });
@@ -44,6 +70,8 @@ export async function listBlobsAction() {
 }
 
 export async function deleteBlobAction(url: string) {
+  await requireAdminSession();
+
   if (!url) {
     return { error: "A blob URL is required." };
   }
@@ -65,6 +93,8 @@ export async function signOutAction() {
 }
 
 export async function addAdminAction(formData: FormData) {
+  await requireAdminSession();
+
   const email = String(formData.get("email") || "").toLowerCase().trim();
   const password = String(formData.get("password") || "");
 
@@ -89,6 +119,8 @@ export async function addAdminAction(formData: FormData) {
 }
 
 export async function removeAdminAction(id: string) {
+  await requireAdminSession();
+
   const total = await countAdmins();
   if (total <= 1) {
     return { error: "Can't remove the last remaining user." };
@@ -102,6 +134,8 @@ export async function removeAdminAction(id: string) {
 }
 
 export async function createItemAction(collection: string, formData: FormData) {
+  await requireAdminSession();
+
   const raw = Object.fromEntries(formData.entries());
   const result = await createItem(collection, raw);
   if (!("errors" in result)) {
@@ -115,6 +149,8 @@ export async function updateItemAction(
   id: string,
   formData: FormData
 ) {
+  await requireAdminSession();
+
   const raw = Object.fromEntries(formData.entries());
   const result = await updateItem(collection, id, raw);
   if (!("errors" in result)) {
@@ -125,6 +161,8 @@ export async function updateItemAction(
 }
 
 export async function deleteItemAction(collection: string, id: string) {
+  await requireAdminSession();
+
   const result = await deleteItem(collection, id);
   if (result.success) {
     revalidatePath(`/admin/${collection}`);

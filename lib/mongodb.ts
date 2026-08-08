@@ -7,7 +7,6 @@ if (!uri) {
   throw new Error("Missing MONGODB_URI in .env.local");
 }
 
-let client: MongoClient;
 let clientPromise: Promise<MongoClient>;
 
 declare global {
@@ -15,17 +14,16 @@ declare global {
   var _mongoClientPromise: Promise<MongoClient> | undefined;
 }
 
-// Reuse the connection across hot-reloads in dev, create fresh in prod
-if (process.env.NODE_ENV === "development") {
-  if (!global._mongoClientPromise) {
-    client = new MongoClient(uri);
-    global._mongoClientPromise = client.connect();
-  }
-  clientPromise = global._mongoClientPromise;
-} else {
-  client = new MongoClient(uri);
-  clientPromise = client.connect();
+// Cache the connection on `global` in every environment, not just dev.
+// This module runs at import time, so on a warm serverless instance
+// (Vercel etc.) it only re-executes on cold start — but caching on
+// `global` explicitly (rather than relying on module-scope survival)
+// makes that reuse intentional and consistent between dev and prod,
+// instead of two different code paths that happen to behave similarly.
+if (!global._mongoClientPromise) {
+  global._mongoClientPromise = new MongoClient(uri).connect();
 }
+clientPromise = global._mongoClientPromise;
 
 export async function getDb(): Promise<Db> {
   const c = await clientPromise;
