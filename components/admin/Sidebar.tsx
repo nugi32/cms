@@ -25,46 +25,27 @@ import ThemeToggle from "@/components/ThemeToggle";
 export default function Sidebar({
   schemas,
   userEmail,
+  collapsed,
+  mobileOpen,
+  onToggleCollapsed,
+  onClose,
 }: {
   schemas: CollectionSchema[];
   userEmail?: string | null;
+  collapsed: boolean;
+  mobileOpen: boolean;
+  onToggleCollapsed: () => void;
+  onClose: () => void;
 }) {
   const pathname = usePathname();
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-
-  // Close the mobile drawer automatically whenever the route changes
-  // (e.g. after tapping a nav link), so it doesn't stay open on the
-  // next page.
-  useEffect(() => {
-    setMobileOpen(false);
-  }, [pathname]);
 
   return (
     <>
-      {/* Mobile-only top bar: hamburger + logo. Hidden on desktop via CSS. */}
-      <div className="admin-mobile-topbar">
-        <button
-          type="button"
-          className="admin-mobile-topbar-toggle"
-          onClick={() => {
-            // Always open the drawer fully expanded on mobile, regardless
-            // of whatever collapsed state the desktop sidebar was left in.
-            setCollapsed(false);
-            setMobileOpen(true);
-          }}
-          aria-label="Open menu"
-        >
-          <Menu size={20} />
-        </button>
-        <span className="admin-mobile-topbar-logo font-display">CMS Admin</span>
-      </div>
-
       {/* Tap-to-close backdrop, only rendered while the drawer is open. */}
       {mobileOpen && (
         <div
           className="admin-sidebar-backdrop"
-          onClick={() => setMobileOpen(false)}
+          onClick={onClose}
           aria-hidden="true"
         />
       )}
@@ -81,7 +62,7 @@ export default function Sidebar({
           <button
             type="button"
             className="admin-sidebar-toggle admin-sidebar-toggle-desktop"
-            onClick={() => setCollapsed((prev) => !prev)}
+            onClick={onToggleCollapsed}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
@@ -89,7 +70,7 @@ export default function Sidebar({
           <button
             type="button"
             className="admin-sidebar-toggle admin-sidebar-toggle-mobile"
-            onClick={() => setMobileOpen(false)}
+            onClick={onClose}
             aria-label="Close menu"
           >
             <X size={18} />

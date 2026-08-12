@@ -15,8 +15,14 @@ export default function RegisterForm() {
 
   const passwordValidationError = useMemo(() => {
     if (!password && !confirmPassword) return null;
-    if (password.length > 0 && password.length < 8) {
-      return "Password must be at least 8 characters.";
+    if (password.length > 0 && password.length < 10) {
+      return "Password must be at least 10 characters.";
+    }
+    if (
+      password.length > 0 &&
+      (!/[a-zA-Z]/.test(password) || !/[0-9]/.test(password))
+    ) {
+      return "Password must include both letters and numbers.";
     }
     if (password && confirmPassword && password !== confirmPassword) {
       return "Passwords don't match.";
@@ -24,10 +30,13 @@ export default function RegisterForm() {
     return null;
   }, [password, confirmPassword]);
 
+  const isPasswordValid =
+    password.length >= 10 && /[a-zA-Z]/.test(password) && /[0-9]/.test(password);
+
   const canSubmit =
     email.trim().length > 0 &&
-    password.length >= 8 &&
-    confirmPassword.length >= 8 &&
+    isPasswordValid &&
+    confirmPassword.length >= 10 &&
     password === confirmPassword;
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -76,11 +85,11 @@ export default function RegisterForm() {
             name="password"
             type={showPassword ? "text" : "password"}
             required
-            minLength={8}
+            minLength={10}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="field-input"
-            placeholder="At least 8 characters"
+            placeholder="At least 10 characters, with letters and numbers"
             autoComplete="new-password"
           />
           <button
@@ -104,7 +113,7 @@ export default function RegisterForm() {
             name="confirmPassword"
             type={showConfirmPassword ? "text" : "password"}
             required
-            minLength={8}
+            minLength={10}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             className="field-input"

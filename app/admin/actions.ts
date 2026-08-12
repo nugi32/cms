@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { deleteMedia, listMedia, uploadMedia } from "@/lib/minio";
 import { createItem, updateItem, deleteItem } from "@/lib/cms-service";
+import { validatePasswordPolicy } from "@/lib/password-policy";
 import { auth, signOut } from "@/lib/auth";
 import {
   findAdminByEmail,
@@ -88,6 +89,9 @@ export async function signOutAction() {
   await signOut({ redirectTo: "/admin/login" });
 }
 
+/** Shared password policy for both the first-admin registration form and
+ *  the "add admin" form — require at least 10 characters with a mix of
+ *  letters and numbers, not just length. */
 export async function addAdminAction(formData: FormData) {
   await requireAdminSession();
 
@@ -100,9 +104,8 @@ export async function addAdminAction(formData: FormData) {
   if (existing) return { error: "That email already has admin access." };
 
   if (password) {
-    if (password.length < 8) {
-      return { error: "Password must be at least 8 characters." };
-    }
+    const policyError = validatePasswordPolicy(password);
+    if (policyError) return { error: policyError };
     await createAdminWithPassword(email, password);
   } else {
     // No password set - this account can only sign in via GitHub OAuth

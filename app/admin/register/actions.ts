@@ -8,6 +8,7 @@ import {
   releaseFirstAdminSetup,
 } from "@/lib/admins";
 import { signIn } from "@/lib/auth";
+import { validatePasswordPolicy } from "@/lib/password-policy";
 
 export async function registerFirstAdminAction(formData: FormData) {
   const email = String(formData.get("email") || "").toLowerCase().trim();
@@ -20,8 +21,9 @@ export async function registerFirstAdminAction(formData: FormData) {
   if (password !== confirmPassword) {
     return { error: "Passwords don't match." };
   }
-  if (password.length < 8) {
-    return { error: "Password must be at least 8 characters." };
+  const policyError = validatePasswordPolicy(password);
+  if (policyError) {
+    return { error: policyError };
   }
 
   const claimSucceeded = await claimFirstAdminSetup();

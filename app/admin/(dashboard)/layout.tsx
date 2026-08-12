@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getAllSchemas } from "@/lib/cms-service";
-import Sidebar from "@/components/admin/Sidebar";
+import AdminShell from "@/components/admin/AdminShell";
 import SignOutButton from "@/components/admin/SignOutButton";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -16,11 +16,8 @@ export default async function DashboardLayout({
   const schemas = getAllSchemas();
 
   return (
-    <div className="admin-shell">
-      <Sidebar schemas={schemas} userEmail={session.user?.email} />
-      <div className="admin-main">
-        <main className="admin-content">{children}</main>
-      </div>
-    </div>
+    <AdminShell schemas={schemas} userEmail={session.user?.email}>
+      {children}
+    </AdminShell>
   );
 }
