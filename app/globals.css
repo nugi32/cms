@@ -672,6 +672,28 @@ a {
   background: var(--accent-soft);
   padding: 0.1rem 0.35rem;
   border-radius: 0.35rem;
+  word-break: break-word;
+}
+
+@media (max-width: 720px) {
+  .admin-card,
+  .admin-page-header,
+  .docs-code,
+  .docs-list,
+  .docs-text,
+  .admin-page-subtitle {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .docs-code {
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .grid {
+    display: block;
+  }
 }
 
 /* Stat grid (dashboard) */
@@ -1065,10 +1087,139 @@ a {
 }
 
 @media (max-width: 720px) {
-  .admin-sidebar {
-    display: none;
-  }
   .admin-content {
     padding: 20px;
+  }
+}
+
+/* ---------- Mobile nav (admin) ---------- */
+
+.admin-mobile-topbar {
+  display: none;
+}
+
+.admin-sidebar-toggle-mobile {
+  display: none;
+}
+
+.admin-sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  /* Sticky top bar with hamburger, shown instead of the always-visible
+     desktop sidebar. */
+  .admin-mobile-topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--sidebar-bg);
+    color: #fff;
+    padding: 12px 16px;
+    padding-top: max(12px, env(safe-area-inset-top));
+  }
+
+  .admin-mobile-topbar-toggle {
+    border: 0;
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    flex-shrink: 0;
+  }
+
+  .admin-mobile-topbar-toggle:hover,
+  .admin-mobile-topbar-toggle:active {
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .admin-mobile-topbar-logo {
+    display: none;
+  }
+
+  /* The sidebar becomes an off-canvas drawer that slides in from the
+     left, instead of being hidden entirely (which left mobile/Android
+     users with no way to navigate the admin panel at all). */
+  .admin-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(84vw, 300px);
+    max-width: 300px;
+    z-index: 50;
+    transform: translateX(-100%);
+    transition: transform 0.22s ease;
+    box-shadow: none;
+    padding-top: max(20px, env(safe-area-inset-top));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+
+  .admin-sidebar.collapsed {
+    /* Ignore the desktop "collapsed" width on mobile - the drawer is
+       either fully open or fully off-screen. Opening the drawer also
+       resets `collapsed` to false in the component (see Sidebar.tsx),
+       so labels are always visible here. */
+    width: min(84vw, 300px);
+    padding-inline: 12px;
+  }
+
+  .admin-sidebar.mobile-open {
+    transform: translateX(0);
+    box-shadow: var(--shadow-md);
+  }
+
+  /* Hide the desktop collapse control on mobile; show the drawer's
+     own close ("X") button instead. */
+  .admin-sidebar-toggle-desktop {
+    display: none;
+  }
+
+  .admin-sidebar-toggle-mobile {
+    display: inline-flex;
+  }
+
+  .admin-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 10, 12, 0.5);
+    z-index: 40;
+  }
+
+  /* Comfortable ~44px touch targets on mobile. */
+  .admin-nav-link,
+  .btn,
+  .admin-sidebar-icon-btn,
+  .theme-toggle,
+  .admin-mobile-topbar-toggle {
+    min-height: 44px;
+  }
+
+  .admin-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-table {
+    min-width: 560px;
+  }
+
+  .admin-form {
+    max-width: 100%;
+  }
+
+  .login-card {
+    padding: 28px 22px;
   }
 }
