@@ -4,11 +4,10 @@ import { v2 as cloudinary, type UploadApiResponse } from "cloudinary";
  * Cloudinary replacement for the previous MinIO / @vercel/blob integration.
  *
  * Media is uploaded straight to Cloudinary and served back from Cloudinary's
- * own CDN (the `secure_url` Cloudinary returns) instead of being proxied
- * through our own /api/media route. This mirrors the previous MediaObject
- * shape ({ url, pathname, size, uploadedAt, contentType }) so the rest of
- * the app (DynamicForm, media manager page, DeleteBlobButton) didn't need
- * to change how it consumes the result.
+ * own CDN (the `secure_url` Cloudinary returns). This mirrors the previous
+ * MediaObject shape ({ url, pathname, size, uploadedAt, contentType }) so
+ * the rest of the app (DynamicForm, media manager page, DeleteBlobButton)
+ * didn't need to change how it consumes the result.
  */
 
 cloudinary.config({

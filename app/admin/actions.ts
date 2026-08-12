@@ -17,7 +17,7 @@ import {
  * Server Actions are their own POST endpoints, dispatched by an action ID
  * that Next.js sends via the `Next-Action` header — that ID is visible in
  * the client bundle/RSC payload, and the request doesn't have to hit the
- * page route the action was defined on. That means `middleware.ts`'s
+ * page route the action was defined on. That means `proxy.ts`'s
  * `/admin/:path*` matcher (which only gates page navigation) and the
  * dashboard layout's `if (!session) redirect(...)` (which only runs when
  * the page itself renders) do NOT protect the action dispatch path.
