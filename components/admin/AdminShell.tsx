@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { CollectionSchema } from "@/lib/schemas";
 import Sidebar from "@/components/admin/Sidebar";
+import { siteConfig } from "@/lib/site";
 import { Menu } from "lucide-react";
 
 export default function AdminShell({
@@ -49,7 +50,7 @@ export default function AdminShell({
             <Menu size={22} />
           </button>
         )}
-        <span className="admin-mobile-topbar-logo font-display">CMS Admin</span>
+        <span className="admin-mobile-topbar-logo font-display">{siteConfig.admin.name}</span>
       </div>
 
       <Sidebar

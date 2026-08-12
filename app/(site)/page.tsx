@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getAllSchemas, getPrimaryField } from "@/lib/cms-service";
 import { apiGetCollection } from "@/lib/api";
+import { siteConfig } from "@/lib/site";
 
 export const revalidate = 30;
 
@@ -33,14 +34,12 @@ export default async function HomePage() {
       <section className="hero">
         <p className="eyebrow">Live archive</p>
         <h1 className="font-display hero-title">
-          A living archive,
+          {siteConfig.name},
           <br />
           indexed automatically.
         </h1>
         <p className="hero-sub">
-          Everything below is fetched from <code>/api</code> at request time.
-          Add a collection or field to <code>lib/schemas.ts</code> and it
-          shows up here — no page code to touch.
+          {siteConfig.description}
         </p>
         <p className="font-mono hero-meta">
           {flat.length} {flat.length === 1 ? "entry" : "entries"} across{" "}

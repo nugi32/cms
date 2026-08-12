@@ -21,6 +21,7 @@ import { useEffect, useState } from "react";
 import type { CollectionSchema } from "@/lib/schemas";
 import { signOutAction } from "@/app/admin/actions";
 import ThemeToggle from "@/components/ThemeToggle";
+import { siteConfig } from "@/lib/site";
 
 export default function Sidebar({
   schemas,
@@ -57,7 +58,7 @@ export default function Sidebar({
       >
         <div className="admin-sidebar-top">
           <Link href="/admin" className="admin-sidebar-logo font-display">
-            {collapsed ? "A" : "CMS Admin"}
+            {collapsed ? siteConfig.admin.shortName : siteConfig.admin.name}
           </Link>
           <button
             type="button"
