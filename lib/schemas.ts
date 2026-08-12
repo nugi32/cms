@@ -51,7 +51,6 @@ export const schemas: CollectionSchema[] = [
       { name: "slug", label: "Slug", type: "text", required: true },
       { name: "excerpt", label: "Excerpt", type: "textarea" },
       { name: "content", label: "Content", type: "richtext" },
-      // NEW: Vercel Blob upload
       { name: "coverImage", label: "Cover Image", type: "image" },
       {
         name: "category",

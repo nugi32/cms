@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { del, list, put } from "@vercel/blob";
+import { deleteMedia, listMedia, uploadMedia } from "@/lib/minio";
 import { createItem, updateItem, deleteItem } from "@/lib/cms-service";
 import { auth, signOut } from "@/lib/auth";
 import {
@@ -22,8 +22,8 @@ import {
  * the page itself renders) do NOT protect the action dispatch path.
  *
  * Every mutating action below must independently verify the caller has an
- * admin session before touching the database or blob store — this is that
- * check, mirroring the `requireAdmin()` guard already used in
+ * admin session before touching the database or MinIO object storage —
+ * this is that check, mirroring the `requireAdmin()` guard already used in
  * app/api/cors/route.ts.
  */
 async function requireAdminSession() {
@@ -42,12 +42,9 @@ export async function uploadBlobAction(file: File) {
   }
 
   try {
-    // NEW: Vercel Blob upload
-    const blob = await put(file.name, file, {
-      access: "public",
-      addRandomSuffix: true,
-    });
-    return blob;
+    // MinIO upload (self-hosted object storage, replaces Vercel Blob)
+    const media = await uploadMedia(file);
+    return media;
   } catch (error) {
     throw new Error(
       error instanceof Error ? error.message : "Image upload failed"
@@ -59,9 +56,8 @@ export async function listBlobsAction() {
   await requireAdminSession();
 
   try {
-    // NEW: Vercel Blob media manager
-    const result = await list({ limit: 1000 });
-    return result.blobs ?? [];
+    // MinIO media manager listing
+    return await listMedia();
   } catch (error) {
     throw new Error(
       error instanceof Error ? error.message : "Unable to list media files"
@@ -77,8 +73,8 @@ export async function deleteBlobAction(url: string) {
   }
 
   try {
-    // NEW: Vercel Blob delete from media manager
-    await del(url);
+    // MinIO delete from media manager
+    await deleteMedia(url);
     revalidatePath("/admin/media");
     return { success: true };
   } catch (error) {
